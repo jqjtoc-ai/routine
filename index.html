@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>每日作息</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #111318;
+  --card: #1c1f2a;
+  --card2: #222638;
+  --border: #2a2e42;
+  --text: #e4e6f0;
+  --dim: #6b7090;
+  --blue: #5b9cf6;
+  --green: #3ecf8e;
+  --purple: #a78bfa;
+  --gold: #f5c542;
+  --orange: #f58c42;
+  --red: #f06565;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans TC', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* TOP BAR */
+.topbar {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(17,19,24,0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px 0;
+}
+.topbar-row {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-bottom: 12px;
+}
+.topbar-title {
+  font-size: 14px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+}
+.badge-if {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px; letter-spacing: 1.5px;
+  background: rgba(167,139,250,0.15);
+  color: var(--purple); padding: 2px 7px; border-radius: 3px;
+}
+
+/* progress */
+.prog-wrap { margin-bottom: 10px; }
+.prog-row {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 4px;
+}
+.prog-label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px; color: var(--dim); }
+.prog-pct   { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--green); }
+.prog-track { height: 3px; background: var(--card2); border-radius: 2px; overflow: hidden; }
+.prog-fill  { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.3s ease; }
+
+/* reset btn */
+.btn-reset {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; letter-spacing: 1px;
+  background: rgba(107,112,144,0.15);
+  border: 1px solid rgba(107,112,144,0.25);
+  color: var(--dim);
+  padding: 5px 11px; border-radius: 6px;
+  cursor: pointer; user-select: none;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.btn-reset:active { background: rgba(107,112,144,0.3); }
+
+.tabs { display: flex; }
+.tab {
+  flex: 1; text-align: center;
+  padding: 9px 0 10px;
+  font-size: 13px; font-weight: 400;
+  color: var(--dim); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.18s; user-select: none;
+}
+.tab.on-w { color: var(--blue);  border-bottom-color: var(--blue); }
+.tab.on-o { color: var(--green); border-bottom-color: var(--green); }
+
+/* IF strip */
+.if-strip {
+  background: var(--card); border-bottom: 1px solid var(--border);
+  padding: 9px 16px; display: flex; align-items: center;
+  gap: 10px; font-size: 11px; color: var(--dim); flex-wrap: wrap;
+}
+.if-strip span { color: var(--text); font-weight: 500; }
+.if-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* fast bar */
+.fast-wrap { padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
+.fast-label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 7px; }
+.fast-track { position: relative; height: 20px; background: var(--card2); border-radius: 5px; overflow: hidden; margin-bottom: 4px; }
+.fz { position: absolute; height: 100%; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 8px; }
+.fz-fast { background: rgba(167,139,250,0.18); color: var(--purple); }
+.fz-eat  { background: rgba(62,207,142,0.15);  color: var(--green); }
+.fast-ticks { display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 8px; color: var(--dim); }
+
+/* panels */
+.panel { display: none; padding-bottom: 40px; }
+.panel.active { display: block; }
+
+.sec-head {
+  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--dim);
+  padding: 18px 16px 8px; border-bottom: 1px solid var(--border); margin-bottom: 2px;
+}
+
+/* timeline item */
+.item { display: flex; padding: 0 16px; position: relative; }
+.item-left {
+  width: 50px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  align-items: flex-end; padding-right: 11px; padding-top: 15px; position: relative;
+}
+.item-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--dim); white-space: nowrap; }
+.item-line { position: absolute; right: 4px; top: 23px; bottom: -6px; width: 1px; background: var(--border); }
+.item-dot  { position: absolute; right: 1px; top: 16px; width: 7px; height: 7px; border-radius: 50%; }
+.item-body { flex: 1; padding: 9px 0 5px; }
+
+/* card */
+.icard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: 10px;
+  padding: 11px 13px; margin-bottom: 1px;
+  cursor: pointer; user-select: none;
+  transition: transform 0.08s, opacity 0.2s;
+  position: relative;
+}
+.icard:active { transform: scale(0.98); }
+
+/* done state */
+.icard.done { opacity: 0.4; }
+.icard.done .icard-title { text-decoration: line-through; text-decoration-color: rgba(255,255,255,0.25); }
+
+.icard.hl-blue   { border-left-color: var(--blue);   background: rgba(91,156,246,0.07); }
+.icard.hl-green  { border-left-color: var(--green);  background: rgba(62,207,142,0.07); }
+.icard.hl-purple { border-left-color: var(--purple); background: rgba(167,139,250,0.07); }
+.icard.hl-gold   { border-left-color: var(--gold);   background: rgba(245,197,66,0.07); }
+
+.icard-top { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+.icard-emoji { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.icard-title { font-size: 13px; font-weight: 500; line-height: 1.4; flex: 1; min-width: 0; }
+
+/* check circle */
+.cc {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1.5px solid var(--border);
+  flex-shrink: 0; margin-left: auto;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.18s; background: transparent; font-size: 14px;
+}
+.icard.done .cc { background: var(--green); border-color: var(--green); }
+.cc-icon { display: none; color: #fff; font-size: 13px; }
+.icard.done .cc-icon { display: block; }
+
+.tag {
+  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 0.8px;
+  padding: 2px 6px; border-radius: 3px; text-transform: uppercase; font-weight: 500; white-space: nowrap; flex-shrink: 0;
+}
+.t-fast   { background: rgba(167,139,250,0.15); color: var(--purple); }
+.t-eat    { background: rgba(62,207,142,0.15);  color: var(--green); }
+.t-move   { background: rgba(91,156,246,0.15);  color: var(--blue); }
+.t-sun    { background: rgba(245,197,66,0.15);  color: var(--gold); }
+.t-suppl  { background: rgba(245,140,66,0.15);  color: var(--orange); }
+.t-sleep  { background: rgba(167,139,250,0.15); color: #c4abfc; }
+.t-train  { background: rgba(91,156,246,0.2);   color: #8bbeff; }
+.t-rest   { background: rgba(107,112,144,0.15); color: var(--dim); }
+
+.icard-desc { font-size: 12px; color: var(--dim); line-height: 1.65; }
+.icard-desc strong { color: #c0c4d8; }
+
+.alert {
+  margin: 10px 16px 4px;
+  background: rgba(240,101,101,0.08); border: 1px solid rgba(240,101,101,0.2);
+  border-radius: 10px; padding: 10px 13px;
+  font-size: 12px; color: #f5aaaa; line-height: 1.6;
+}
+.alert strong { color: var(--red); }
+.alert-green { background: rgba(62,207,142,0.06); border-color: rgba(62,207,142,0.2); color: rgba(62,207,142,0.85); }
+.alert-green strong { color: var(--green); }
+
+.note {
+  margin: 4px 16px 0;
+  background: rgba(62,207,142,0.06); border: 1px solid rgba(62,207,142,0.18);
+  border-radius: 8px; padding: 8px 12px;
+  font-size: 11px; color: rgba(62,207,142,0.8); line-height: 1.6;
+}
+
+/* toast */
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: rgba(62,207,142,0.15); border: 1px solid rgba(62,207,142,0.3);
+  color: var(--green); font-size: 12px; padding: 8px 18px;
+  border-radius: 20px; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s; white-space: nowrap; z-index: 999;
+}
+.toast.show { opacity: 1; }
+
+/* confirm overlay */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500; align-items: center; justify-content: center; }
+.overlay.show { display: flex; }
+.confirm-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 20px 18px; width: 280px; text-align: center; }
+.confirm-box h3 { font-size: 15px; font-weight: 500; margin-bottom: 8px; }
+.confirm-box p  { font-size: 12px; color: var(--dim); margin-bottom: 18px; line-height: 1.5; }
+.confirm-btns { display: flex; gap: 10px; }
+.confirm-btns button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 13px; font-family: 'Noto Sans TC', sans-serif; cursor: pointer; font-weight: 500; }
+.btn-cancel  { background: var(--card2); color: var(--dim); }
+.btn-confirm { background: var(--dim);   color: #fff; }
+
+.d-blue   { background: var(--blue); }
+.d-green  { background: var(--green); }
+.d-purple { background: var(--purple); }
+.d-gold   { background: var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="topbar-title">每日健康作息 <span class="badge-if">16:8 IF</span></div>
+    <div class="btn-reset" onclick="askReset()">重新開始 ↺</div>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-row">
+      <span class="prog-label">今日完成</span>
+      <span class="prog-pct" id="pct">0%</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+  <div class="tabs">
+    <div class="tab on-w" onclick="sw('w')">🗂 上班日</div>
+    <div class="tab"      onclick="sw('o')">🌿 非上班日</div>
+  </div>
+</div>
+
+<div class="if-strip">
+  <div class="if-dot" style="background:var(--purple)"></div>
+  斷食 <span>20:00 → 12:00</span> 共16h &nbsp;｜&nbsp;
+  <div class="if-dot" style="background:var(--green)"></div>
+  進食 <span>12:00 → 20:00</span> 共8h
+</div>
+
+<div class="fast-wrap">
+  <div class="fast-label">今日時間軸</div>
+  <div class="fast-track">
+    <div class="fz fz-fast" style="left:0;width:50%">斷食(睡眠)</div>
+    <div class="fz fz-eat"  style="left:50%;width:33.3%">進食窗口</div>
+    <div class="fz fz-fast" style="left:83.3%;width:16.7%">斷食</div>
+  </div>
+  <div class="fast-ticks">
+    <span>00</span><span>04</span><span>08</span>
+    <span style="color:var(--green)">12</span>
+    <span>16</span>
+    <span style="color:var(--purple)">20</span>
+    <span>24</span>
+  </div>
+</div>
+
+<!-- ══ WORK PANEL ══ -->
+<div class="panel active" id="pw">
+  <div class="alert"><strong>最優先：</strong>盡快預約大腸鏡，糞便潛血陽性不能等。</div>
+  <div class="sec-head">Morning · 空腹早晨</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">06:30</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-blue" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">⏰</span><span class="icard-title">起床＋喝水 300ml</span><span class="tag t-fast">斷食中</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">固定時間起床。黑咖啡、無糖茶可喝，不破壞斷食。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">06:35</div><div class="item-dot d-gold"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-gold" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">💊</span><span class="icard-title">維生素 D3（或午餐後再吃）</span><span class="tag t-suppl">補充劑</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">D3 空腹可吃。<strong>B群午餐後吃</strong>，或兩者都留午餐後一起更方便。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">06:45</div><div class="item-dot d-gold"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-gold" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">☀️</span><span class="icard-title">戶外日曬＋伸展 15分鐘</span><span class="tag t-sun">維生素D</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">手臂暴露陽光下，不隔玻璃。同時輕鬆伸展。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">09:00~</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">💧</span><span class="icard-title">工作中喝水，每45分站起來</span><span class="tag t-fast">斷食中</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">每小時一杯水。每坐45分起身動2~3分鐘。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Noon · 開餐第一餐</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">12:00</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🍱</span><span class="icard-title">午餐（第一餐）</span><span class="tag t-eat">開餐</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc"><strong>順序：蔬菜 → 蛋白質 → 澱粉（少量）</strong><br>外食：便當多青菜＋肉，飯留一半。不喝含糖飲料。避免炒飯、麵食、勾芡。<br><strong>午餐後吃 D3＋B群。</strong></div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">12:30</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🚶</span><span class="icard-title">飯後步行 15分鐘</span><span class="tag t-move">壓餐後血糖</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">午餐後步行效果最好。公司附近繞一圈或爬幾層樓梯。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Afternoon · 下午</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">13:00~</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">💧</span><span class="icard-title">持續喝水，每45分起身</span><span class="tag t-fast">空腹中</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">不吃任何東西，只喝水或無糖茶。讓胰島素繼續降低。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Evening · 晚間</div>
+  <div class="note">⬇ 重訓日（週一三五）/ 非重訓日（週二四）分開打勾</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">18:00</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-blue" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🏋️</span><span class="icard-title">重訓 45~60分鐘</span><span class="tag t-train">週一三五</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">晚餐前做，半空腹脂肪燃燒效果好。深蹲、硬舉、臥推、划船、肩推。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">19:10</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🍽️</span><span class="icard-title">晚餐（重訓日）</span><span class="tag t-eat">第二餐</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc"><strong>蛋白質要夠，肌肉修復黃金窗口。</strong>魚或雞腿＋大量蔬菜＋少量地瓜或糙米。目標35~40克蛋白質。<strong>20:00前吃完。</strong></div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">19:50</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🚶</span><span class="icard-title">飯後步行 15分鐘（重訓日）</span><span class="tag t-move">唯一步行</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">輕鬆走，今晚就這一次。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">18:30</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🍽️</span><span class="icard-title">晚餐（非重訓日）</span><span class="tag t-eat">週二四</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">蔬菜→蛋白質→澱粉（少量）。不喝酒。<strong>20:00前吃完。</strong></div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">19:10</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🚶</span><span class="icard-title">飯後步行 30分鐘（非重訓日）</span><span class="tag t-move">唯一步行</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">今晚就這一次，時間拉長補回運動量。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">20:00</div><div class="item-dot d-purple"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-purple" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🔒</span><span class="icard-title">停止進食，斷食開始</span><span class="tag t-fast">16h 啟動</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">之後只喝水或無糖茶。到明天 12:00 共 16 小時。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Night · 睡前</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">21:30</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">📵</span><span class="icard-title">手機螢幕收工</span><span class="tag t-sleep">睡眠準備</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">停止滑手機，改看書或聽podcast。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">22:00</div><div class="item-dot d-blue"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">🛁</span><span class="icard-title">洗澡放鬆</span><span class="tag t-sleep">降體溫</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">溫水澡，洗完讓身體自然降溫。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">22:30</div><div class="item-dot d-purple"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-purple" onclick="tog(this,'w')">
+      <div class="icard-top"><span class="icard-emoji">😴</span><span class="icard-title">入睡 ── 目標 7 小時</span><span class="tag t-sleep">斷食進行中</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">22:30 入睡 → 06:30 起床。房間夠暗夠涼（26°C以下）。</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ══ OFF PANEL ══ -->
+<div class="panel" id="po">
+  <div class="alert alert-green"><strong style="color:var(--green)">非上班日重點：</strong>完整重訓＋拉長日曬，停餐時間一樣守住。</div>
+  <div class="sec-head">Morning · 空腹早晨</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">07:00</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">⏰</span><span class="icard-title">起床＋喝水 300ml</span><span class="tag t-fast">斷食中</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">比平日晚30分，不超過07:30。黑咖啡或無糖茶可以。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">07:05</div><div class="item-dot d-gold"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-gold" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">💊</span><span class="icard-title">維生素 D3（或午餐後）</span><span class="tag t-suppl">補充劑</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">D3 空腹可吃，B群午餐後吃。或兩者留到午餐後一起更方便。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">07:15</div><div class="item-dot d-gold"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-gold" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">☀️🚶</span><span class="icard-title">戶外散步＋日曬 20~30分鐘</span><span class="tag t-sun">週末加量</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">去公園或步道，手臂和腿部暴露陽光下。有爬山路線更好。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">09:30</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🏋️</span><span class="icard-title">重訓 60~75分鐘（完整版）</span><span class="tag t-train">週末核心</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">空腹訓練，脂肪燃燒效果好。<br><strong>上肢日（週六）：</strong>臥推→划船→肩推→二頭→三頭<br><strong>下肢日（週日）：</strong>深蹲→羅馬尼亞硬舉→腿推→分腿蹲<br>各動作3~4組，組間60~90秒。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">10:50</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🧘</span><span class="icard-title">收操伸展 15分鐘</span><span class="tag t-rest">不能省</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">大腿前後、臀部、胸背都拉到。53歲恢復比訓練更重要。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">11:10</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🛁</span><span class="icard-title">沖澡，等待開餐</span><span class="tag t-fast">還有50分</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">喝水等待，12:00 就開吃了，撐住。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Noon · 開餐第一餐</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">12:00</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🍽️</span><span class="icard-title">午餐（重訓後補給）</span><span class="tag t-eat">開餐</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc"><strong>蛋白質要夠。</strong>鮭魚或雞腿＋大量蔬菜＋半碗糙米或地瓜。目標35~40克蛋白質。<strong>午餐後吃 D3＋B群。</strong></div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">12:40</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🚶</span><span class="icard-title">飯後步行 15分鐘</span><span class="tag t-move">壓血糖</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">午餐後輕鬆步行。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Afternoon · 下午自由</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">13:10</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">😪</span><span class="icard-title">午休 20~30分鐘（可選）</span><span class="tag t-rest">不超過30分</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">重訓後可午休，超過30分鐘影響夜間睡眠。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">14:00</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">📋</span><span class="icard-title">週健康紀錄（週六做）</span><span class="tag t-rest">5分鐘</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">記錄：腰圍、本週血壓最高值、運動次數、飲食有無重大破功。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">14:30~</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🎯</span><span class="icard-title">自由時間</span><span class="tag t-rest">充電</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">家庭、興趣、社交。兩餐之間只喝水，不吃東西。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Evening · 晚間</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">18:30</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-green" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🍽️</span><span class="icard-title">晚餐（第二餐）</span><span class="tag t-eat">最後一餐</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">蔬菜→蛋白質→澱粉（少量）。聚餐：酒最多1杯，<strong>不喝啤酒</strong>（尿酸已偏高）。<strong>20:00前吃完。</strong></div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">19:10</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🚶</span><span class="icard-title">飯後步行 30分鐘</span><span class="tag t-move">唯一步行</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">可帶家人一起走。今晚就這一次。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">20:00</div><div class="item-dot d-purple"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-purple" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🔒</span><span class="icard-title">停止進食，斷食開始</span><span class="tag t-fast">16h 啟動</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">之後只喝水或無糖茶。到明天 12:00 共 16 小時。</div>
+    </div>
+  </div></div>
+
+  <div class="sec-head">Night · 睡前</div>
+
+  <div class="item"><div class="item-left"><div class="item-time">21:00</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">📵</span><span class="icard-title">手機螢幕收工</span><span class="tag t-sleep">睡眠準備</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">非上班日最容易熬夜，21:00停用螢幕。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">21:30</div><div class="item-dot d-green"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">🛁</span><span class="icard-title">洗澡放鬆</span><span class="tag t-sleep">降體溫</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">溫水澡後讓身體自然降溫。讀書或聽音樂。</div>
+    </div>
+  </div></div>
+
+  <div class="item"><div class="item-left"><div class="item-time">23:00</div><div class="item-dot d-purple"></div><div class="item-line"></div></div><div class="item-body">
+    <div class="icard hl-purple" onclick="tog(this,'o')">
+      <div class="icard-top"><span class="icard-emoji">😴</span><span class="icard-title">入睡 ── 目標 7.5 小時</span><span class="tag t-sleep">斷食進行中</span><div class="cc"><span class="cc-icon">✓</span></div></div>
+      <div class="icard-desc">23:00 入睡 → 07:00 起床。不要更晚，週末熬夜打亂整週節律。</div>
+    </div>
+  </div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="confirm-box">
+    <h3>重新開始？</h3>
+    <p>所有打勾會被清除，<br>重新來過。</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel"  onclick="closeOv()">取消</button>
+      <button class="btn-confirm" onclick="doReset()">確認</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Pure in-memory state — no localStorage
+let curTab = 'w';
+// counts per tab
+const totals = { w: 0, o: 0 };
+const dones  = { w: 0, o: 0 };
+
+// Count items on load
+document.querySelectorAll('#pw .icard').forEach(() => totals.w++);
+document.querySelectorAll('#po .icard').forEach(() => totals.o++);
+
+function tog(el, tab) {
+  const wasDone = el.classList.toggle('done');
+  dones[tab] += wasDone ? 1 : -1;
+  updateProgress();
+  if (wasDone) showToast('完成 ✓');
+}
+
+function updateProgress() {
+  const total = totals[curTab] || 1;
+  const done  = Math.max(0, dones[curTab]);
+  const pct   = Math.round((done / total) * 100);
+  document.getElementById('pct').textContent = pct + '%';
+  document.getElementById('progFill').style.width = pct + '%';
+}
+
+function sw(t) {
+  curTab = t;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('on-w','on-o'));
+  document.getElementById('p' + t).classList.add('active');
+  const tabs = document.querySelectorAll('.tab');
+  if (t === 'w') tabs[0].classList.add('on-w');
+  else           tabs[1].classList.add('on-o');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgress();
+}
+
+function askReset() { document.getElementById('overlay').classList.add('show'); }
+function closeOv()  { document.getElementById('overlay').classList.remove('show'); }
+function doReset() {
+  ['w','o'].forEach(t => {
+    dones[t] = 0;
+    document.querySelectorAll('#p' + t + ' .icard').forEach(el => el.classList.remove('done'));
+  });
+  closeOv();
+  updateProgress();
+  showToast('已重新開始');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// init count
+document.querySelectorAll('#pw .icard').forEach(() => {});
+totals.w = document.querySelectorAll('#pw .icard').length;
+totals.o = document.querySelectorAll('#po .icard').length;
+updateProgress();
+</script>
+</body>
+</html>
